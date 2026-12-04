@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ジャスト100%進化チャレンジ | JUST 100% EVOLUTION</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      background: linear-gradient(135deg, #e0f7fa 0%, #fce7f3 50%, #fef9c3 100%);
+      transition: background 0.45s ease;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 進化段階ごとの背景テーマ */
+    body.theme-0 { background: linear-gradient(140deg, #cffafe 0%, #e0f2fe 50%, #dcfce7 100%); }
+    body.theme-1 { background: linear-gradient(140deg, #bae6fd 0%, #7dd3fc 50%, #f0f9ff 100%); }
+    body.theme-2 { background: linear-gradient(140deg, #fbcfe8 0%, #f9a8d4 45%, #bae6fd 100%); }
+    body.theme-3 { background: linear-gradient(140deg, #311042 0%, #701a75 50%, #b45309 100%); }
+    body.theme-4 { background: radial-gradient(circle at 50% 30%, #1e1b4b 0%, #090d16 70%, #020617 100%); }
+    body.theme-5 { background: radial-gradient(circle at 50% 30%, #4c1d95 0%, #1e1b4b 45%, #020617 90%); }
+    body.theme-burst { background: radial-gradient(circle at 50% 35%, #450a0a 0%, #18181b 75%, #09090b 100%); }
+
+    /* キャラ待機＆進化アニメーション */
+    @keyframes floatIdle {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-7px) scale(1.03); }
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes popCutin {
+      0% { transform: scale(0.45) rotate(-6deg); opacity: 0; }
+      55% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+      80% { transform: scale(0.96) rotate(-1deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    @keyframes burstShake {
+      0% { transform: translate(0, 0) scale(1.04); }
+      15% { transform: translate(-12px, 8px) rotate(-2deg); }
+      30% { transform: translate(12px, -8px) rotate(2deg); }
+      45% { transform: translate(-8px, -6px) rotate(-1deg); }
+      60% { transform: translate(8px, 6px) rotate(1deg); }
+      80% { transform: translate(-3px, 2px); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    .anim-float { animation: floatIdle 2.2s ease-in-out infinite; }
+    .spin-slow { animation: spinSlow 10s linear infinite; transform-origin: 110px 110px; }
+    .spin-fast { animation: spinReverse 4s linear infinite; transform-origin: 110px 110px; }
+    .anim-cutin { animation: popCutin 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .shake-burst { animation: burstShake 0.46s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+
+    /* ゲージの斜線ストライプ */
+    .gauge-stripes {
+      background-image: linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.25) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.25) 50%,
+        rgba(255, 255, 255, 0.25) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 20px 20px;
+    }
+
+    .action-btn {
+      transition: transform 0.06s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .action-btn:active {
+      transform: translateY(3px) scale(0.985);
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+    }
+  </style>
+</head>
+<body class="theme-0 p-2.5 sm:p-4">
+
+  <!-- パーティクル＆集中線・稲妻エフェクト用キャンバス -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- 画面フラッシュオーバーレイ -->
+  <div id="flashOverlay" class="fixed inset-0 pointer-events-none opacity-0 transition-opacity duration-200 z-40"></div>
+
+  <!-- メインカードコンテナ -->
+  <main id="gameCard" class="relative w-full max-w-md bg-white/92 backdrop-blur-xl border-2 border-sky-200 rounded-[2rem] shadow-[0_20px_55px_rgba(14,116,144,0.22)] p-4 sm:p-5 flex flex-col gap-3 z-10 transition-colors duration-300">
+
+    <!-- ヘッダー -->
+    <header class="flex items-center justify-between gap-2">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-sky-100 to-pink-100 border border-sky-300 text-sky-700 text-[10px] font-black tracking-wider">
+          <span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
+          JUST 100% EVOLUTION
+        </div>
+        <h1 id="mainTitle" class="text-base sm:text-lg font-black text-slate-800 tracking-tight mt-0.5">
+          ジャスト100%進化チャレンジ
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- ハイスコアバッジ -->
+        <div class="px-2.5 py-1 rounded-xl bg-slate-900 text-white text-right">
+          <span class="text-[8px] font-bold text-amber-300 block leading-none">BEST SCORE</span>
+          <span id="bestScoreEl" class="font-mono-num text-xs font-extrabold text-white">0</span>
+        </div>
+
+        <!-- サウンド切替ボタン -->
+        <button id="soundToggleBtn" type="button" aria-label="サウンド切替"
+          class="p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 transition active:scale-95">
+          <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="soundOffIcon" class="w-4 h-4 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 全5ステージ進化ステッププログレス -->
+    <section class="bg-slate-900 text-white rounded-2xl p-2.5 shadow-inner">
+      <div class="flex items-center justify-between text-[10px] font-bold mb-1.5 px-1">
+        <span id="stageHeaderLabel" class="text-sky-300 font-black">STAGE 1 / 5：ベビー孵化チャレンジ</span>
+        <span id="scoreHeaderLabel" class="font-mono-num text-amber-300">SCORE: 0</span>
+      </div>
+      <div id="stepBarGrid" class="grid grid-cols-5 gap-1">
+        <!-- JSで5ステップ生成 -->
+      </div>
+    </section>
+
+    <!-- メインステージ：キャラクター＆ジャストゲージエリア -->
+    <section id="stagePanel" class="relative rounded-3xl bg-gradient-to-b from-sky-100/80 to-white border-2 border-sky-300/70 p-3.5 sm:p-4 flex flex-col items-center overflow-hidden transition-all duration-300">
+
+      <!-- 上部ステータス＆許容範囲バッジ -->
+      <div class="w-full flex items-center justify-between gap-1 z-10">
+        <span id="formBadge" class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black bg-sky-500 text-white shadow-sm">
+          現在：🥚 神秘のタマゴ
+        </span>
+        <span id="zoneInfoBadge" class="font-mono-num px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
+          合格：97.50%〜102.50%
+        </span>
+      </div>
+
+      <!-- カットイン演出バナー（JUST EVOLVE!! / PERFECT!! / FAILED） -->
+      <div id="cutinOverlay" class="hidden absolute inset-x-3 top-14 z-30 pointer-events-none flex flex-col items-center justify-center">
+        <div id="cutinBox" class="anim-cutin px-4 py-2 rounded-2xl border-2 shadow-2xl text-center backdrop-blur-md">
+          <div id="cutinMainText" class="text-xl sm:text-2xl font-black tracking-wider">JUST EVOLVE!!</div>
+          <div id="cutinSubText" class="text-[11px] font-extrabold mt-0.5">誤差 +0.12% で進化成功！</div>
+        </div>
+      </div>
+
+      <!-- オリジナルSVGキャラクター舞台（計7ビジュアル） -->
+      <div class="relative w-44 h-40 sm:w-48 sm:h-44 flex items-center justify-center my-0.5">
+        <!-- 鼓動リング（チャージ中に脈動） -->
+        <div id="pulseRing" class="absolute w-32 h-32 rounded-full border-4 border-sky-400/40 pointer-events-none transition-transform duration-75"></div>
+
+        <svg id="charSvg" viewBox="0 0 220 220" class="w-full h-full overflow-visible">
+          <defs>
+            <radialGradient id="eggGrad" cx="40%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="60%" stop-color="#bae6fd" />
+              <stop offset="100%" stop-color="#6ee7b7" />
+            </radialGradient>
+            <radialGradient id="babyGrad" cx="38%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#e0f2fe" />
+              <stop offset="55%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#0284c7" />
+            </radialGradient>
+            <radialGradient id="idolGrad" cx="38%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fdf2f8" />
+              <stop offset="55%" stop-color="#f472b6" />
+              <stop offset="100%" stop-color="#38bdf8" />
+            </radialGradient>
+            <radialGradient id="superGrad" cx="40%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fef9c3" />
+              <stop offset="50%" stop-color="#facc15" />
+              <stop offset="100%" stop-color="#f43f5e" />
+            </radialGradient>
+            <radialGradient id="godGrad" cx="50%" cy="40%" r="65%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="45%" stop-color="#a5f3fc" />
+              <stop offset="80%" stop-color="#f472b6" />
+              <stop offset="100%" stop-color="#fde047" />
+            </radialGradient>
+            <radialGradient id="cosmicGrad" cx="50%" cy="40%" r="68%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="30%" stop-color="#fde047" />
+              <stop offset="65%" stop-color="#a855f7" />
+              <stop offset="100%" stop-color="#0ea5e9" />
+            </radialGradient>
+            <linearGradient id="rainbowStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="33%" stop-color="#f472b6" />
+              <stop offset="66%" stop-color="#facc15" />
+              <stop offset="100%" stop-color="#34d399" />
+            </linearGradient>
+          </defs>
+
+          <!-- 宇宙創造主アルティメット専用：銀河プラネットリング（Form 5） -->
+          <g id="cosmicGalaxyGroup" class="hidden">
+            <ellipse cx="110" cy="118" rx="102" ry="30" transform="rotate(-18 110 118)" fill="none" stroke="url(#rainbowStroke)" stroke-width="4" stroke-dasharray="12 6" />
+            <ellipse cx="110" cy="118" rx="92" ry="24" transform="rotate(18 110 118)" fill="none" stroke="#fde047" stroke-width="2.5" opacity="0.85" />
+            <circle cx="24" cy="75" r="5" fill="#fde047" />
+            <circle cx="195" cy="70" r="6" fill="#38bdf8" />
+            <circle cx="190" cy="162" r="4.5" fill="#f472b6" />
+            <circle cx="30" cy="158" r="5" fill="#34d399" />
+          </g>
+
+          <!-- 神の領域＆宇宙創造主：魔法陣・虹色後光（Form 4〜5） -->
+          <g id="godHaloGroup" class="hidden">
+            <circle cx="110" cy="115" r="88" fill="none" stroke="url(#rainbowStroke)" stroke-width="4" stroke-dasharray="10 6" class="spin-slow" />
+            <circle cx="110" cy="115" r="72" fill="none" stroke="#fde047" stroke-width="2.5" stroke-dasharray="4 8" class="spin-fast" />
+            <polygon points="110,18 124,60 168,60 132,86 146,128 110,102 74,128 88,86 52,60 96,60" fill="rgba(253, 224, 71, 0.24)" class="spin-slow" />
+          </g>
+
+          <!-- 限界突破スーパー以上：黄金オーラ炎（Form 3〜5） -->
+          <g id="superAuraGroup" class="hidden">
+            <path d="M52,166 Q26,112 60,72 Q50,108 74,114 Q66,62 110,32 Q154,62 146,114 Q170,108 160,72 Q194,112 168,166 Z"
+              fill="rgba(250, 204, 21, 0.35)" stroke="#facc15" stroke-width="2.5" />
+          </g>
+
+          <!-- アイドル覚醒以上：天使・神の翼（Form 2〜5） -->
+          <g id="wingsGroup" class="hidden">
+            <path d="M68,125 C22,92 10,118 30,140 C12,148 22,168 50,160 C36,174 54,184 74,162 Z"
+              fill="#ffffff" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" />
+            <path d="M152,125 C198,92 210,118 190,140 C208,148 198,168 170,160 C184,174 166,184 146,162 Z"
+              fill="#ffffff" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" />
+          </g>
+
+          <!-- キャラクター本体グループ（JSで鼓動スケールを制御） -->
+          <g id="charPulsePivot" style="transform-origin: 110px 135px;">
+            <g id="charIdleGroup" class="anim-float">
+
+              <!-- 【FORM 0：神秘のタマゴ】 -->
+              <g id="formEgg">
+                <ellipse cx="110" cy="186" rx="38" ry="8" fill="rgba(14, 116, 144, 0.16)" />
+                <path d="M110,48 C144,48 164,95 164,136 C164,168 140,185 110,185 C80,185 56,168 56,136 C56,95 76,48 110,48 Z"
+                  fill="url(#eggGrad)" stroke="#0ea5e9" stroke-width="4" />
+                <circle cx="88" cy="105" r="9" fill="#38bdf8" opacity="0.45" />
+                <circle cx="136" cy="122" r="11" fill="#34d399" opacity="0.45" />
+                <circle cx="96" cy="152" r="7" fill="#f472b6" opacity="0.45" />
+                <path id="eggCrack" class="hidden" d="M92,98 L106,112 L98,124 L116,136 L108,148"
+                  fill="none" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="97" cy="126" r="4.5" fill="#0f172a" />
+                <circle cx="123" cy="126" r="4.5" fill="#0f172a" />
+                <ellipse cx="88" cy="133" rx="5.5" ry="3" fill="#fda4af" opacity="0.85" />
+                <ellipse cx="132" cy="133" rx="5.5" ry="3" fill="#fda4af" opacity="0.85" />
+              </g>
+
+              <!-- 【FORM 1〜5：進化精霊ボディ】 -->
+              <g id="formCreature" class="hidden">
+                <ellipse cx="110" cy="188" rx="46" ry="9" fill="rgba(15, 23, 42, 0.22)" />
+                <path id="creatureShape" d="M110,64 C146,64 172,96 172,138 C172,172 146,184 110,184 C74,184 48,172 48,138 C48,96 74,64 110,64 Z"
+                  fill="url(#babyGrad)" stroke="#0284c7" stroke-width="4" />
+                <ellipse cx="82" cy="96" rx="12" ry="6" transform="rotate(-28 82 96)" fill="#ffffff" opacity="0.75" />
+
+                <!-- 頭頂部の双葉（Form 1：ぷるぷるベビー） -->
+                <path id="babySprout" d="M110,64 Q104,45 92,48 Q106,54 110,64 Q116,45 128,48 Q114,54 110,64"
+                  fill="#34d399" stroke="#059669" stroke-width="2.5" />
+
+                <!-- 王冠（Form 2〜5） -->
+                <g id="crownGroup" class="hidden">
+                  <path d="M84,66 L80,40 L98,53 L110,33 L122,53 L140,40 L136,66 Z"
+                    fill="#facc15" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round" />
+                  <circle cx="110" cy="52" r="4" fill="#f43f5e" />
+                  <circle cx="92" cy="56" r="3" fill="#38bdf8" />
+                  <circle cx="128" cy="56" r="3" fill="#38bdf8" />
+                </g>
+
+                <!-- 宇宙創造主：神聖ティアラ＆額の星印（Form 5） -->
+                <g id="cosmicCrest" class="hidden">
+                  <polygon points="110,76 113,84 121,84 115,89 117,97 110,92 103,97 105,89 99,84 107,84" fill="#fef08a" stroke="#f59e0b" stroke-width="1.5" />
+                </g>
+
+                <!-- 表情A：ベビー笑顔（Form 1） -->
+                <g id="faceBaby">
+                  <circle cx="92" cy="130" r="6.5" fill="#0f172a" />
+                  <circle cx="90" cy="128" r="2.5" fill="#ffffff" />
+                  <circle cx="128" cy="130" r="6.5" fill="#0f172a" />
+                  <circle cx="126" cy="128" r="2.5" fill="#ffffff" />
+                  <path d="M103,140 Q110,148 117,140" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" />
+                  <ellipse cx="78" cy="138" rx="7" ry="4" fill="#fb7185" opacity="0.7" />
+                  <ellipse cx="142" cy="138" rx="7" ry="4" fill="#fb7185" opacity="0.7" />
+                </g>
+
+                <!-- 表情B：アイドルキラキラ目（Form 2） -->
+                <g id="faceIdol" class="hidden">
+                  <circle cx="91" cy="128" r="8.5" fill="#1e1b4b" />
+                  <polygon points="91,121 93,126 98,126 94,129 95,134 91,131 87,134 88,129 84,126 89,126" fill="#fde047" />
+                  <circle cx="129" cy="128" r="8.5" fill="#1e1b4b" />
+                  <polygon points="129,121 131,126 136,126 132,129 133,134 129,131 125,134 126,129 122,126 127,126" fill="#fde047" />
+                  <path d="M101,141 Q110,154 119,141 Z" fill="#f43f5e" stroke="#881337" stroke-width="2" />
+                  <ellipse cx="76" cy="138" rx="8" ry="4.5" fill="#f43f5e" opacity="0.75" />
+                  <ellipse cx="144" cy="138" rx="8" ry="4.5" fill="#f43f5e" opacity="0.75" />
+                </g>
+
+                <!-- 表情C：限界突破＆ゴッド・宇宙創造主覚醒顔（Form 3〜5） -->
+                <g id="faceAwakened" class="hidden">
+                  <path d="M77,114 L98,121" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+                  <path d="M143,114 L122,121" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="91" cy="129" r="8.5" fill="#fef08a" stroke="#f43f5e" stroke-width="2.5" />
+                  <circle cx="91" cy="129" r="3.5" fill="#ffffff" />
+                  <circle cx="129" cy="129" r="8.5" fill="#fef08a" stroke="#f43f5e" stroke-width="2.5" />
+                  <circle cx="129" cy="129" r="3.5" fill="#ffffff" />
+                  <path d="M96,146 Q110,158 124,146 Q110,150 96,146 Z" fill="#ffffff" stroke="#be123c" stroke-width="2" />
+                </g>
+              </g>
+
+              <!-- 【FORM BURST：失敗時の真っ黒焦げアフロ】 -->
+              <g id="formBurst" class="hidden">
+                <circle cx="72" cy="65" r="14" fill="#94a3b8" opacity="0.6" />
+                <circle cx="148" cy="60" r="16" fill="#94a3b8" opacity="0.6" />
+                <circle cx="110" cy="44" r="18" fill="#64748b" opacity="0.6" />
+                <path d="M68,118 C45,105 52,72 80,72 C85,48 135,48 140,72 C168,72 175,105 152,118 C168,142 146,178 110,178 C74,178 52,142 68,118 Z"
+                  fill="#27272a" stroke="#09090b" stroke-width="4" />
+                <path d="M84,122 L98,136 M98,122 L84,136" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+                <path d="M122,122 L136,136 M136,122 L122,136" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+                <path d="M94,154 Q102,148 110,154 T126,154" fill="none" stroke="#a1a1aa" stroke-width="3.5" stroke-linecap="round" />
+              </g>
+
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 巨大デジタルパーセントカウンター -->
+      <div class="relative flex items-baseline justify-center z-10">
+        <span id="counterText" class="font-mono-num text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 transition-colors duration-75">
+          0.00
+        </span>
+        <span id="percentSymbol" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-sky-500 ml-1">%</span>
+
+        <!-- ブラインド目押しマスク -->
+        <div id="blindMask" class="hidden absolute inset-0 -mx-6 -my-1.5 rounded-2xl bg-slate-950/95 border-2 border-rose-500 flex flex-col items-center justify-center shadow-xl">
+          <span class="text-rose-400 font-mono-num font-black text-2xl sm:text-3xl tracking-widest animate-pulse">???.??%</span>
+          <span class="text-[10px] text-amber-300 font-extrabold">鼓動のリズムとオーラで 100.00% を射抜け！</span>
+        </div>
+      </div>
+
+      <!-- 0%〜120% 拡張プログレスバー（100%ジャストゾーン可視化付き） -->
+      <div class="w-full mt-3 z-10">
+        <div class="flex justify-between text-[9px] font-mono-num font-extrabold text-slate-500 mb-1 px-0.5">
+          <span>0%</span>
+          <span>50%</span>
+          <span id="blindMarkLabel" class="text-rose-500"></span>
+          <span class="text-amber-600 font-black">▼ 100.00% JUST</span>
+          <span>120%</span>
+        </div>
+
+        <div class="relative w-full h-7 bg-slate-200 rounded-full border border-slate-300 overflow-hidden p-0.5 shadow-inner">
+          <!-- 合格許容ゾーン（JUST ZONE）のハイライト帯 -->
+          <div id="justZoneBand" class="absolute top-0 bottom-0 bg-amber-300/65 border-x-2 border-amber-500 z-10 pointer-events-none"
+            style="left: 81.25%; width: 4.16%;">
+          </div>
+          <!-- 100.00%ジャスト芯線（100 / 120 = 83.333%） -->
+          <div class="absolute top-0 bottom-0 left-[83.333%] w-0.5 bg-rose-600 z-20 pointer-events-none"></div>
+
+          <!-- 伸びるチャージゲージ -->
+          <div id="gaugeFill" class="h-full w-0 rounded-full bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 gauge-stripes relative">
+            <div class="absolute right-0 top-0 bottom-0 w-2 bg-white rounded-full shadow-[0_0_8px_#fff]"></div>
+          </div>
+
+          <!-- ステージ3：半透明目押しカバー -->
+          <div id="gaugeSemiBlindMask" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-[2px] flex items-center justify-center text-[10px] font-black text-amber-300 tracking-widest z-20">
+            SEMI-BLIND — 感覚を研ぎ澄ませ！
+          </div>
+
+          <!-- ステージ4〜5：完全ブラインドカバー -->
+          <div id="gaugeFullBlindMask" class="hidden absolute inset-0 bg-slate-950 flex items-center justify-center text-[10px] font-black text-rose-400 tracking-widest z-20">
+            FULL BLIND — 鼓動と光だけを信じろ！
+          </div>
+        </div>
+      </div>
+
+      <!-- リアルタイムガイドメッセージ -->
+      <p id="subMessage" class="mt-2.5 text-xs font-extrabold text-slate-600 text-center min-h-[1.1rem] z-10">
+        チャージ開始で 100.00% ピッタリを狙え！
+      </p>
+    </section>
+
+    <!-- リザルトカード（完全制覇 or 失敗時に表示） -->
+    <section id="resultCard" class="hidden rounded-2xl bg-slate-900 text-white border border-slate-700 p-3.5 flex flex-col gap-2.5 shadow-xl">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <div>
+          <span id="resultFinalFormLabel" class="text-[10px] font-bold text-sky-300 block">最終到達：宇宙創造主アルティメット</span>
+          <h2 id="resultRankTitle" class="text-base sm:text-lg font-black text-amber-300 leading-tight">
+            【RANK S】宇宙創造主アルティメット達成！
+          </h2>
+        </div>
+        <div class="text-right shrink-0 bg-slate-800 px-2.5 py-1 rounded-xl border border-slate-700">
+          <span class="text-[9px] font-bold text-slate-400 block">総合ランク</span>
+          <span id="resultGradeBadge" class="font-mono-num text-xl font-black text-amber-400">S</span>
+        </div>
+      </div>
+
+      <!-- 各ステージ停止記録リスト -->
+      <div id="stageRecordsList" class="grid grid-cols-5 gap-1 text-center">
+        <!-- JSでST1〜ST5の記録を生成 -->
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] bg-slate-800/90 rounded-xl px-3 py-1.5 border border-slate-700">
+        <span class="text-slate-300 font-bold">平均誤差：<strong id="avgErrorEl" class="font-mono-num text-sky-300">0.00%</strong></span>
+        <span class="text-slate-300 font-bold">SCORE：<strong id="finalScoreEl" class="font-mono-num text-amber-300">0</strong></span>
+      </div>
+
+      <!-- Xシェア & コピーボタン -->
+      <div class="grid grid-cols-5 gap-2">
+        <a id="xShareBtn" href="#" target="_blank" rel="noopener noreferrer"
+          class="col-span-3 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs sm:text-sm shadow-md transition active:scale-95">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+          </svg>
+          <span>結果をXでポストする</span>
+        </a>
+
+        <button id="copyResultBtn" type="button"
+          class="col-span-2 flex items-center justify-center gap-1 py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs border border-slate-600 transition active:scale-95">
+          <span id="copyBtnText">📋 結果をコピー</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- メインアクションボタン -->
+    <button id="mainActionBtn" type="button"
+      class="action-btn w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-sky-500 via-cyan-400 to-pink-400 hover:brightness-105 text-slate-950 font-black text-xl sm:text-2xl tracking-wider shadow-[0_8px_24px_rgba(14,165,233,0.4)] cursor-pointer flex flex-col items-center justify-center">
+      <span id="btnMainLabel">チャージ開始！</span>
+      <span id="btnSubLabel" class="text-[11px] font-extrabold opacity-85 mt-0.5">TAP または SPACEキー</span>
+    </button>
+
+  </main>
+
+  <script>
+    /**
+     * ジャスト100%進化チャレンジ（JUST 100% EVOLUTION）
+     * 全5ステージの100.00%ジャスト目押し＋7ビジュアルリアルタイム成長＋Web Audio API合成音
+     */
+    (() => {
+      // --- 全5ステージ定義 ---
+      const STAGES = [
+        {
+          stage: 1,
+          name: 'STAGE 1',
+          challengeTitle: 'ベビー孵化チャレンジ',
+          fromFormIndex: 0,
+          toFormIndex: 1,
+          speedMult: 1.0,
+          tolerance: 2.50, // 97.50% 〜 102.50%
+          blindMode: 'NONE',
+          blindThreshold: 999,
+          hint: 'まずは基本スピード！100.00%の赤い芯線を狙おう！'
+        },
+        {
+          stage: 2,
+          name: 'STAGE 2',
+          challengeTitle: 'アイドル覚醒チャレンジ',
+          fromFormIndex: 1,
+          toFormIndex: 2,
+          speedMult: 1.25,
+          tolerance: 2.00, // 98.00% 〜 102.00%
+          blindMode: 'NONE',
+          blindThreshold: 999,
+          hint: '速度1.25倍！王冠と翼を授かるアイドル形態へ進化させよう！'
+        },
+        {
+          stage: 3,
+          name: 'STAGE 3',
+          challengeTitle: '限界突破スーパーチャレンジ',
+          fromFormIndex: 2,
+          toFormIndex: 3,
+          speedMult: 1.45,
+          tolerance: 1.70, // 98.30% 〜 101.70%
+          blindMode: 'SEMI',
+          blindThreshold: 80.0,
+          hint: '⚠️ 80.00%以降から数値が隠れる目押しステージ！'
+        },
+        {
+          stage: 4,
+          name: 'STAGE 4',
+          challengeTitle: '神の領域ゴッドチャレンジ',
+          fromFormIndex: 3,
+          toFormIndex: 4,
+          speedMult: 1.70,
+          tolerance: 1.40, // 98.60% 〜 101.40%
+          blindMode: 'FULL',
+          blindThreshold: 65.0,
+          hint: '🔥 65.00%以降完全ブラインド！鼓動とオーラの脈動を数えろ！'
+        },
+        {
+          stage: 5,
+          name: 'FINAL',
+          challengeTitle: '宇宙創造主アルティメット降臨',
+          fromFormIndex: 4,
+          toFormIndex: 5,
+          speedMult: 1.95,
+          tolerance: 1.20, // 98.80% 〜 101.20%
+          blindMode: 'FULL',
+          blindThreshold: 50.0,
+          hint: '👑 最終試練！50.00%以降完全目隠し＆超高速1.95倍！'
+        }
+      ];
+
+      // 7種類のキャラクター形態データ
+      const FORMS = [
+        { id: 0, icon: '🥚', name: '神秘のタマゴ', badgeClass: 'bg-sky-500 text-white' },
+        { id: 1, icon: '💧', name: 'ぷるぷるベビー精霊', badgeClass: 'bg-cyan-500 text-white' },
+        { id: 2, icon: '🎀', name: 'アイドル覚醒', badgeClass: 'bg-gradient-to-r from-pink-500 to-sky-500 text-white' },
+        { id: 3, icon: '⚡', name: '限界突破スーパー', badgeClass: 'bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950' },
+        { id: 4, icon: '👑', name: '神の領域ゴッド', badgeClass: 'bg-gradient-to-r from-cyan-300 via-amber-300 to-pink-400 text-slate-950' },
+        { id: 5, icon: '🌌', name: '宇宙創造主アルティメット', badgeClass: 'bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-300 text-slate-950' },
+        { id: 6, icon: '💥', name: '真っ黒焦げアフロ', badgeClass: 'bg-rose-600 text-white' }
+      ];
+
+      // --- DOM要素 ---
+      const bodyEl = document.body;
+      const gameCard = document.getElementById('gameCard');
+      const mainTitle = document.getElementById('mainTitle');
+      const bestScoreEl = document.getElementById('bestScoreEl');
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const soundOnIcon = document.getElementById('soundOnIcon');
+      const soundOffIcon = document.getElementById('soundOffIcon');
+
+      const stageHeaderLabel = document.getElementById('stageHeaderLabel');
+      const scoreHeaderLabel = document.getElementById('scoreHeaderLabel');
+      const stepBarGrid = document.getElementById('stepBarGrid');
+
+      const stagePanel = document.getElementById('stagePanel');
+      const formBadge = document.getElementById('formBadge');
+      const zoneInfoBadge = document.getElementById('zoneInfoBadge');
+      const cutinOverlay = document.getElementById('cutinOverlay');
+      const cutinBox = document.getElementById('cutinBox');
+      const cutinMainText = document.getElementById('cutinMainText');
+      const cutinSubText = document.getElementById('cutinSubText');
+
+      const pulseRing = document.getElementById('pulseRing');
+      const charPulsePivot = document.getElementById('charPulsePivot');
+      const formEgg = document.getElementById('formEgg');
+      const eggCrack = document.getElementById('eggCrack');
+      const formCreature = document.getElementById('formCreature');
+      const creatureShape = document.getElementById('creatureShape');
+      const babySprout = document.getElementById('babySprout');
+      const crownGroup = document.getElementById('crownGroup');
+      const cosmicCrest = document.getElementById('cosmicCrest');
+      const wingsGroup = document.getElementById('wingsGroup');
+      const superAuraGroup = document.getElementById('superAuraGroup');
+      const godHaloGroup = document.getElementById('godHaloGroup');
+      const cosmicGalaxyGroup = document.getElementById('cosmicGalaxyGroup');
+      const faceBaby = document.getElementById('faceBaby');
+      const faceIdol = document.getElementById('faceIdol');
+      const faceAwakened = document.getElementById('faceAwakened');
+      const formBurst = document.getElementById('formBurst');
+
+      const counterText = document.getElementById('counterText');
+      const percentSymbol = document.getElementById('percentSymbol');
+      const blindMask = document.getElementById('blindMask');
+      const blindMarkLabel = document.getElementById('blindMarkLabel');
+      const justZoneBand = document.getElementById('justZoneBand');
+      const gaugeFill = document.getElementById('gaugeFill');
+      const gaugeSemiBlindMask = document.getElementById('gaugeSemiBlindMask');
+      const gaugeFullBlindMask = document.getElementById('gaugeFullBlindMask');
+      const subMessage = document.getElementById('subMessage');
+
+      const resultCard = document.getElementById('resultCard');
+      const resultFinalFormLabel = document.getElementById('resultFinalFormLabel');
+      const resultRankTitle = document.getElementById('resultRankTitle');
+      const resultGradeBadge = document.getElementById('resultGradeBadge');
+      const stageRecordsList = document.getElementById('stageRecordsList');
+      const avgErrorEl = document.getElementById('avgErrorEl');
+      const finalScoreEl = document.getElementById('finalScoreEl');
+      const xShareBtn = document.getElementById('xShareBtn');
+      const copyResultBtn = document.getElementById('copyResultBtn');
+      const copyBtnText = document.getElementById('copyBtnText');
+
+      const mainActionBtn = document.getElementById('mainActionBtn');
+      const btnMainLabel = document.getElementById('btnMainLabel');
+      const btnSubLabel = document.getElementById('btnSubLabel');
+      const flashOverlay = document.getElementById('flashOverlay');
+
+      // --- ゲーム状態管理 ---
+      const GAME_STATE = {
+        READY: 'READY',         // チャージ待機中
+        CHARGING: 'CHARGING',   // ゲージ上昇中
+        EVOLVING: 'EVOLVING',   // 進化成功カットイン演出中（次ステージ待機）
+        GAMEOVER: 'GAMEOVER'    // 失敗 or 全5ステージ完全制覇リザルト
+      };
+
+      let gameState = GAME_STATE.READY;
+      let currentStageIdx = 0; // 0〜4
+      let currentFormIdx = 0;  // 0〜6
+      let currentValue = 0;    // 0.00 〜 120.00
+      let chargeStartTime = 0;
+      let rafId = null;
+      let lastBeatTime = 0;
+      let totalScore = 0;
+      let bestScore = 0;
+      let stageRecords = []; // { stage: 1, value: 100.02, diff: 0.02, status: 'PERFECT' | 'JUST' | 'FAIL' }
+      let latestShareText = '';
+
+      // 基準スピード（1.0倍時に100%到達まで約2.2秒）
+      const BASE_MS_TO_100 = 2200;
+      const MAX_PERCENT = 120.0;
+
+      // ローカルストレージからハイスコア読込
+      const BEST_KEY = 'just_100_evo_best_v1';
+      try {
+        const saved = localStorage.getItem(BEST_KEY);
+        if (saved) bestScore = Number(saved) || 0;
+      } catch (e) {}
+      bestScoreEl.textContent = bestScore.toLocaleString();
+
+      // --- Web Audio API サウンドエンジン ---
+      let audioCtx = null;
+      let isMuted = false;
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) audioCtx = new AudioCtx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function playTone(freq, type, duration, vol = 0.14, endFreq = null) {
+        if (isMuted) return;
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      // チャージ上昇＆鼓動ビープ音（100%に近づくほど高音＆脈動感アップ）
+      function playChargePulse(val) {
+        const ratio = Math.min(val / 100, 1.2);
+        const freq = 260 + Math.pow(ratio, 1.45) * 680;
+        playTone(freq, val >= 80 ? 'triangle' : 'sine', 0.055, 0.08);
+        // 鼓動の低音パルス
+        playTone(85 + ratio * 35, 'sine', 0.07, 0.16, 45);
+      }
+
+      // JUST EVOLVE!! 進化ファンファーレ
+      function playEvolveFanfare(newFormIdx) {
+        const scale = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+        const count = Math.min(3 + newFormIdx, 5);
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => {
+            playTone(scale[i], 'triangle', 0.28, 0.17);
+          }, i * 55);
+        }
+      }
+
+      // 100.00% PERFECT!! キラキラ重厚和音
+      function playPerfectChord() {
+        const notes = [523.25, 659.25, 783.99, 987.77, 1318.51, 1567.98, 2093.00];
+        notes.forEach((f, idx) => {
+          setTimeout(() => {
+            playTone(f, 'triangle', 0.65, 0.16);
+            playTone(f * 1.5, 'sine', 0.45, 0.07);
+          }, idx * 45);
+        });
+      }
+
+      // 失敗時の大爆発音
+      function playBurstExplosion() {
+        if (isMuted) return;
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const bufferSize = audioCtx.sampleRate * 0.55;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.15));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(950, now);
+        filter.frequency.exponentialRampToValueAtTime(80, now + 0.52);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.38, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+
+        playTone(135, 'sawtooth', 0.5, 0.24, 32);
+      }
+
+      // --- キャンバスパーティクル＆集中線・稲妻演出 ---
+      const fxCanvas = document.getElementById('fxCanvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let particles = [];
+
+      function resizeCanvas() {
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function spawnParticles(mode) {
+        const rect = stagePanel.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const count = mode === 'perfect' ? 95 : mode === 'evolve' ? 50 : 75;
+
+        const palettes = {
+          evolve: ['#38bdf8', '#f472b6', '#facc15', '#34d399', '#ffffff'],
+          perfect: ['#fde047', '#38bdf8', '#f472b6', '#a855f7', '#ffffff'],
+          burst: ['#ef4444', '#f97316', '#facc15', '#27272a', '#71717a']
+        };
+        const colors = palettes[mode] || palettes.evolve;
+
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 3 + Math.random() * 10;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.5,
+            size: 4 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            gravity: mode === 'burst' ? 0.28 : 0.16,
+            rot: Math.random() * 360,
+            vRot: (Math.random() - 0.5) * 15
+          });
+        }
+      }
+
+      function drawLightning(x1, y1, x2, y2, displace) {
+        if (displace < 3) {
+          fxCtx.beginPath();
+          fxCtx.moveTo(x1, y1);
+          fxCtx.lineTo(x2, y2);
+          fxCtx.stroke();
+          return;
+        }
+        const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * displace;
+        const my = (y1 + y2) / 2 + (Math.random() - 0.5) * displace;
+        drawLightning(x1, y1, mx, my, displace / 2);
+        drawLightning(mx, my, x2, y2, displace / 2);
+      }
+
+      function renderFxLoop() {
+        const w = fxCanvas.width;
+        const h = fxCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        fxCtx.clearRect(0, 0, w, h);
+
+        // チャージ中＆高進化形態での集中線・稲妻演出
+        if (gameState === GAME_STATE.CHARGING && currentValue >= 65) {
+          const isExtreme = currentStageIdx >= 3 || currentValue >= 90;
+          const lines = isExtreme ? 42 : 24;
+          fxCtx.save();
+          fxCtx.strokeStyle = isExtreme ? 'rgba(253, 224, 71, 0.32)' : 'rgba(56, 189, 248, 0.28)';
+          fxCtx.lineWidth = isExtreme ? 2.8 : 2;
+          for (let i = 0; i < lines; i++) {
+            const ang = (i / lines) * Math.PI * 2 + performance.now() * 0.002;
+            const r1 = (isExtreme ? 145 : 185) + Math.sin(performance.now() * 0.03 + i * 5) * 24;
+            const r2 = Math.max(w, h);
+            fxCtx.beginPath();
+            fxCtx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+            fxCtx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+            fxCtx.stroke();
+          }
+          fxCtx.restore();
+
+          // Stage 4〜5は稲妻スパーク
+          if (currentStageIdx >= 3 && Math.random() < 0.35) {
+            fxCtx.save();
+            fxCtx.strokeStyle = currentStageIdx === 4 ? '#e879f9' : '#38bdf8';
+            fxCtx.shadowColor = '#ffffff';
+            fxCtx.shadowBlur = 12;
+            fxCtx.lineWidth = 2.5;
+            drawLightning(
+              Math.random() < 0.5 ? 0 : w,
+              Math.random() * h,
+              cx + (Math.random() - 0.5) * 150,
+              cy + (Math.random() - 0.5) * 150,
+              65
+            );
+            fxCtx.restore();
+          }
+        }
+
+        // パーティクル描画
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.alpha -= 0.016;
+          p.rot += p.vRot;
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, p.alpha);
+          fxCtx.translate(p.x, p.y);
+          fxCtx.rotate((p.rot * Math.PI) / 180);
+          fxCtx.fillStyle = p.color;
+          fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          fxCtx.restore();
+        }
+
+        requestAnimationFrame(renderFxLoop);
+      }
+      requestAnimationFrame(renderFxLoop);
+
+      function triggerFlash(bgClass) {
+        flashOverlay.className = `fixed inset-0 pointer-events-none transition-opacity duration-200 z-40 opacity-65 ${bgClass}`;
+        setTimeout(() => {
+          flashOverlay.classList.remove('opacity-65');
+          flashOverlay.classList.add('opacity-0');
+        }, 90);
+      }
+
+      // --- キャラクタービジュアル＆テーマ切替（全7形態） ---
+      function renderCharacterForm(formIdx) {
+        currentFormIdx = formIdx;
+        const form = FORMS[formIdx];
+
+        // パーツ初期化
+        formEgg.classList.add('hidden');
+        formCreature.classList.add('hidden');
+        formBurst.classList.add('hidden');
+        eggCrack.classList.add('hidden');
+        babySprout.classList.add('hidden');
+        crownGroup.classList.add('hidden');
+        cosmicCrest.classList.add('hidden');
+        wingsGroup.classList.add('hidden');
+        superAuraGroup.classList.add('hidden');
+        godHaloGroup.classList.add('hidden');
+        cosmicGalaxyGroup.classList.add('hidden');
+        faceBaby.classList.add('hidden');
+        faceIdol.classList.add('hidden');
+        faceAwakened.classList.add('hidden');
+
+        formBadge.textContent = `現在：${form.icon} ${form.name}`;
+        formBadge.className = `px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black shadow-sm ${form.badgeClass}`;
+
+        if (formIdx === 6) {
+          // 失敗時：黒焦げアフロ
+          bodyEl.className = 'theme-burst p-2.5 sm:p-4';
+          gameCard.className = 'relative w-full max-w-md bg-zinc-900/95 backdrop-blur-xl border-2 border-rose-600 rounded-[2rem] shadow-[0_20px_60px_rgba(225,29,72,0.45)] p-4 sm:p-5 flex flex-col gap-3 z-10 shake-burst';
+          mainTitle.className = 'text-base sm:text-lg font-black text-white tracking-tight mt-0.5';
+          stagePanel.className = 'relative rounded-3xl bg-gradient-to-b from-rose-950 to-zinc-900 border-2 border-rose-500 p-3.5 sm:p-4 flex flex-col items-center overflow-hidden';
+          formBurst.classList.remove('hidden');
+          return;
+        }
+
+        // テーマ背景＆カードスタイル
+        bodyEl.className = `theme-${formIdx} p-2.5 sm:p-4`;
+
+        if (formIdx <= 2) {
+          gameCard.className = 'relative w-full max-w-md bg-white/92 backdrop-blur-xl border-2 border-sky-200 rounded-[2rem] shadow-[0_20px_55px_rgba(14,116,144,0.22)] p-4 sm:p-5 flex flex-col gap-3 z-10';
+          mainTitle.className = 'text-base sm:text-lg font-black text-slate-800 tracking-tight mt-0.5';
+          stagePanel.className = 'relative rounded-3xl bg-gradient-to-b from-sky-100/80 to-white border-2 border-sky-300/70 p-3.5 sm:p-4 flex flex-col items-center overflow-hidden';
+          counterText.className = 'font-mono-num text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900';
+        } else {
+          // Form 3〜5：ダークサイバー＆神々しいネオンカード
+          const borderCol = formIdx === 5 ? 'border-fuchsia-400' : formIdx === 4 ? 'border-cyan-300' : 'border-amber-400';
+          gameCard.className = `relative w-full max-w-md bg-slate-950/92 backdrop-blur-xl border-2 ${borderCol} rounded-[2rem] shadow-[0_20px_65px_rgba(168,85,247,0.45)] p-4 sm:p-5 flex flex-col gap-3 z-10`;
+          mainTitle.className = 'text-base sm:text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-amber-200 to-pink-300 tracking-tight mt-0.5';
+          stagePanel.className = `relative rounded-3xl bg-gradient-to-b from-indigo-950 via-slate-900 to-black border-2 ${borderCol} p-3.5 sm:p-4 flex flex-col items-center overflow-hidden`;
+          counterText.className = 'font-mono-num text-5xl sm:text-6xl font-extrabold tracking-tight text-white drop-shadow-[0_0_20px_rgba(56,189,248,0.9)]';
+        }
+
+        if (formIdx === 0) {
+          formEgg.classList.remove('hidden');
+        } else {
+          formCreature.classList.remove('hidden');
+          if (formIdx === 1) {
+            creatureShape.setAttribute('fill', 'url(#babyGrad)');
+            creatureShape.setAttribute('stroke', '#0284c7');
+            babySprout.classList.remove('hidden');
+            faceBaby.classList.remove('hidden');
+          } else if (formIdx === 2) {
+            creatureShape.setAttribute('fill', 'url(#idolGrad)');
+            creatureShape.setAttribute('stroke', '#ec4899');
+            crownGroup.classList.remove('hidden');
+            wingsGroup.classList.remove('hidden');
+            faceIdol.classList.remove('hidden');
+          } else if (formIdx === 3) {
+            creatureShape.setAttribute('fill', 'url(#superGrad)');
+            creatureShape.setAttribute('stroke', '#fef08a');
+            crownGroup.classList.remove('hidden');
+            wingsGroup.classList.remove('hidden');
+            superAuraGroup.classList.remove('hidden');
+            faceAwakened.classList.remove('hidden');
+          } else if (formIdx === 4) {
+            creatureShape.setAttribute('fill', 'url(#godGrad)');
+            creatureShape.setAttribute('stroke', '#ffffff');
+            crownGroup.classList.remove('hidden');
+            wingsGroup.classList.remove('hidden');
+            superAuraGroup.classList.remove('hidden');
+            godHaloGroup.classList.remove('hidden');
+            faceAwakened.classList.remove('hidden');
+          } else if (formIdx === 5) {
+            creatureShape.setAttribute('fill', 'url(#cosmicGrad)');
+            creatureShape.setAttribute('stroke', '#fde047');
+            crownGroup.classList.remove('hidden');
+            cosmicCrest.classList.remove('hidden');
+            wingsGroup.classList.remove('hidden');
+            superAuraGroup.classList.remove('hidden');
+            godHaloGroup.classList.remove('hidden');
+            cosmicGalaxyGroup.classList.remove('hidden');
+            faceAwakened.classList.remove('hidden');
+          }
+        }
+      }
+
+      // --- ステップバーUI更新 ---
+      function renderStepBar() {
+        stepBarGrid.innerHTML = '';
+        STAGES.forEach((st, idx) => {
+          const rec = stageRecords[idx];
+          let bgClass = 'bg-slate-800 text-slate-400 border-slate-700';
+          let statusText = `±${st.tolerance.toFixed(2)}%`;
+
+          if (rec) {
+            if (rec.status === 'PERFECT') {
+              bgClass = 'bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 border-white font-black';
+              statusText = '★100%神';
+            } else if (rec.status === 'JUST') {
+              bgClass = 'bg-emerald-500 text-slate-950 border-emerald-300 font-black';
+              statusText = `${rec.value.toFixed(1)}%`;
+            } else {
+              bgClass = 'bg-rose-600 text-white border-rose-400 font-black';
+              statusText = 'FAILED';
+            }
+          } else if (idx === currentStageIdx && gameState !== GAME_STATE.GAMEOVER) {
+            bgClass = 'bg-sky-500 text-slate-950 border-white font-black animate-pulse';
+          }
+
+          const cell = document.createElement('div');
+          cell.className = `rounded-xl border py-1 px-0.5 text-center transition-all ${bgClass}`;
+          cell.innerHTML = `
+            <div class="text-[9px] leading-none font-black">${st.name}</div>
+            <div class="text-[8px] font-mono-num mt-0.5 leading-none">${statusText}</div>
+          `;
+          stepBarGrid.appendChild(cell);
+        });
+      }
+
+      // --- ステージ準備セットアップ ---
+      function prepareStage(stageIdx) {
+        currentStageIdx = stageIdx;
+        const st = STAGES[stageIdx];
+
+        gameState = GAME_STATE.READY;
+        currentValue = 0;
+        cutinOverlay.classList.add('hidden');
+        blindMask.classList.add('hidden');
+        gaugeSemiBlindMask.classList.add('hidden');
+        gaugeFullBlindMask.classList.add('hidden');
+        charPulsePivot.style.transform = 'scale(1)';
+        pulseRing.style.transform = 'scale(1)';
+
+        renderCharacterForm(st.fromFormIndex);
+        renderStepBar();
+
+        const minOk = (100 - st.tolerance).toFixed(2);
+        const maxOk = (100 + st.tolerance).toFixed(2);
+        stageHeaderLabel.textContent = `${st.name} / 5：${st.challengeTitle}`;
+        scoreHeaderLabel.textContent = `SCORE: ${totalScore.toLocaleString()}`;
+        zoneInfoBadge.textContent = `合格：${minOk}%〜${maxOk}%`;
+
+        // ゲージ上のJUST ZONE帯の幅・位置計算（最大120%基準）
+        const leftPct = ((100 - st.tolerance) / MAX_PERCENT) * 100;
+        const widthPct = ((st.tolerance * 2) / MAX_PERCENT) * 100;
+        justZoneBand.style.left = `${leftPct}%`;
+        justZoneBand.style.width = `${widthPct}%`;
+
+        // 目押し開始マーク表示
+        if (st.blindMode === 'SEMI') {
+          blindMarkLabel.textContent = `👁️${st.blindThreshold}%半透明`;
+        } else if (st.blindMode === 'FULL') {
+          blindMarkLabel.textContent = `🔥${st.blindThreshold}%完全目隠し`;
+        } else {
+          blindMarkLabel.textContent = '';
+        }
+
+        counterText.textContent = '0.00';
+        gaugeFill.style.width = '0%';
+        subMessage.textContent = st.hint;
+        subMessage.className = st.fromFormIndex >= 3
+          ? 'mt-2.5 text-xs font-extrabold text-amber-300 text-center min-h-[1.1rem] z-10'
+          : 'mt-2.5 text-xs font-extrabold text-slate-600 text-center min-h-[1.1rem] z-10';
+
+        mainActionBtn.className = 'action-btn w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-sky-500 via-cyan-400 to-pink-400 hover:brightness-105 text-slate-950 font-black text-xl sm:text-2xl tracking-wider shadow-[0_8px_24px_rgba(14,165,233,0.4)] cursor-pointer flex flex-col items-center justify-center';
+        btnMainLabel.textContent = `${st.name} チャージ開始！`;
+        btnSubLabel.textContent = 'TAP または SPACEキーでスタート';
+      }
+
+      // --- チャージ開始 ---
+      function startCharging() {
+        initAudio();
+        playTone(523.25, 'sine', 0.12, 0.15, 784);
+
+        gameState = GAME_STATE.CHARGING;
+        currentValue = 0;
+        lastBeatTime = 0;
+        chargeStartTime = performance.now();
+        cutinOverlay.classList.add('hidden');
+
+        mainActionBtn.className = 'action-btn w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 hover:brightness-110 text-white font-black text-2xl sm:text-3xl tracking-widest shadow-[0_8px_28px_rgba(244,63,94,0.5)] cursor-pointer flex flex-col items-center justify-center';
+        btnMainLabel.textContent = '100% でストップ！！';
+        btnSubLabel.textContent = '今すぐ TAP / SPACEキー！';
+
+        rafId = requestAnimationFrame(chargeLoop);
+      }
+
+      // --- チャージアニメーションループ ---
+      function chargeLoop(now) {
+        if (gameState !== GAME_STATE.CHARGING) return;
+
+        const st = STAGES[currentStageIdx];
+        const elapsed = now - chargeStartTime;
+        // ステージ倍率に応じた速度で上昇（120%超過で自動オーバーヒート）
+        currentValue = (elapsed / BASE_MS_TO_100) * 100 * st.speedMult;
+
+        if (currentValue >= MAX_PERCENT) {
+          currentValue = MAX_PERCENT;
+          evaluateStop(true);
+          return;
+        }
+
+        // タマゴ形態のときは途中でヒビが入る
+        if (currentFormIdx === 0 && currentValue >= 55) {
+          eggCrack.classList.remove('hidden');
+        }
+
+        // 目押しブラインド制御
+        if (st.blindMode === 'SEMI' && currentValue >= st.blindThreshold) {
+          blindMask.classList.remove('hidden');
+          gaugeSemiBlindMask.classList.remove('hidden');
+        } else if (st.blindMode === 'FULL' && currentValue >= st.blindThreshold) {
+          blindMask.classList.remove('hidden');
+          gaugeFullBlindMask.classList.remove('hidden');
+        } else {
+          blindMask.classList.add('hidden');
+          gaugeSemiBlindMask.classList.add('hidden');
+          gaugeFullBlindMask.classList.add('hidden');
+        }
+
+        // 数値＆ゲージ描画
+        counterText.textContent = currentValue.toFixed(2);
+        const fillPct = Math.min(100, (currentValue / MAX_PERCENT) * 100);
+        gaugeFill.style.width = `${fillPct}%`;
+
+        // 100%に近づくほど鼓動（拡大縮小）が速く・大きくなる（ブラインド中の重要ヒント！）
+        const proximity = Math.max(0, 1 - Math.abs(100 - currentValue) / 100);
+        const beatFreq = 0.008 + proximity * 0.028;
+        const beatWave = Math.sin(now * beatFreq);
+        const pulseScale = 1 + Math.max(0, beatWave) * (0.04 + proximity * 0.14);
+        charPulsePivot.style.transform = `scale(${pulseScale.toFixed(3)})`;
+        pulseRing.style.transform = `scale(${(1 + proximity * 0.45 + Math.max(0, beatWave) * 0.2).toFixed(3)})`;
+
+        // 鼓動＆チャージビープ音
+        const beatInterval = currentValue >= 85 ? 115 : currentValue >= 60 ? 175 : 240;
+        if (now - lastBeatTime >= beatInterval) {
+          lastBeatTime = now;
+          playChargePulse(currentValue);
+        }
+
+        rafId = requestAnimationFrame(chargeLoop);
+      }
+
+      // --- ストップ判定（JUST EVOLVE / PERFECT / FAILED） ---
+      function stopCharging() {
+        if (gameState !== GAME_STATE.CHARGING) return;
+        cancelAnimationFrame(rafId);
+        evaluateStop(false);
+      }
+
+      function evaluateStop(isAutoOverheat) {
+        // 目隠し解除して実際の停止値を公開
+        blindMask.classList.add('hidden');
+        gaugeSemiBlindMask.classList.add('hidden');
+        gaugeFullBlindMask.classList.add('hidden');
+        charPulsePivot.style.transform = 'scale(1)';
+        pulseRing.style.transform = 'scale(1)';
+
+        const st = STAGES[currentStageIdx];
+        const stoppedVal = Number(currentValue.toFixed(2));
+        const signedDiff = stoppedVal - 100.0;
+        const absDiff = Math.abs(signedDiff);
+        const diffSignStr = signedDiff >= 0 ? `+${signedDiff.toFixed(2)}%` : `${signedDiff.toFixed(2)}%`;
+
+        counterText.textContent = stoppedVal.toFixed(2);
+        gaugeFill.style.width = `${Math.min(100, (stoppedVal / MAX_PERCENT) * 100)}%`;
+
+        // 判定：許容誤差内か？
+        const isSuccess = !isAutoOverheat && absDiff <= st.tolerance;
+        const isPerfect = isSuccess && absDiff <= 0.05; // 99.95% 〜 100.05%
+
+        if (isSuccess) {
+          // 【進化成功！】
+          const baseStagePoints = (currentStageIdx + 1) * 1000;
+          const accuracyBonus = Math.round(Math.max(0, (st.tolerance - absDiff) / st.tolerance) * 1000);
+          const perfectBonus = isPerfect ? 3000 : 0;
+          const gained = baseStagePoints + accuracyBonus + perfectBonus;
+          totalScore += gained;
+          scoreHeaderLabel.textContent = `SCORE: ${totalScore.toLocaleString()}`;
+
+          stageRecords.push({
+            stage: st.stage,
+            value: stoppedVal,
+            diff: absDiff,
+            signedDiff: diffSignStr,
+            status: isPerfect ? 'PERFECT' : 'JUST'
+          });
+
+          // 次形態へ進化！
+          renderCharacterForm(st.toFormIndex);
+          renderStepBar();
+
+          // カットイン＆エフェクト演出
+          cutinOverlay.classList.remove('hidden');
+          if (isPerfect) {
+            playPerfectChord();
+            triggerFlash('bg-amber-200');
+            spawnParticles('perfect');
+            cutinBox.className = 'anim-cutin px-4 py-2 rounded-2xl border-2 border-white bg-gradient-to-r from-amber-400 via-pink-500 to-cyan-400 text-slate-950 shadow-2xl text-center';
+            cutinMainText.textContent = '🌈 神業 100.00% PERFECT!!';
+            cutinSubText.textContent = `誤差 ${diffSignStr}！ボーナス +${gained.toLocaleString()} pts`;
+          } else {
+            playEvolveFanfare(st.toFormIndex);
+            triggerFlash('bg-white');
+            spawnParticles('evolve');
+            cutinBox.className = 'anim-cutin px-4 py-2 rounded-2xl border-2 border-sky-300 bg-slate-900/95 text-white shadow-2xl text-center';
+            cutinMainText.textContent = '✨ JUST EVOLVE!! ✨';
+            cutinSubText.textContent = `誤差 ${diffSignStr} で【${FORMS[st.toFormIndex].name}】へ進化！`;
+          }
+
+          // 全5ステージ完全制覇チェック
+          if (currentStageIdx === STAGES.length - 1) {
+            subMessage.textContent = '🎉 全5ステージ完全制覇！宇宙創造主アルティメット降臨！';
+            subMessage.className = 'mt-2.5 text-xs font-black text-amber-300 text-center min-h-[1.1rem] z-10 animate-pulse';
+            finishGame(true);
+          } else {
+            gameState = GAME_STATE.EVOLVING;
+            const nextSt = STAGES[currentStageIdx + 1];
+            subMessage.textContent = `進化成功！次は ${nextSt.name}（${nextSt.challengeTitle}）！`;
+            subMessage.className = st.toFormIndex >= 3
+              ? 'mt-2.5 text-xs font-black text-cyan-300 text-center min-h-[1.1rem] z-10'
+              : 'mt-2.5 text-xs font-black text-emerald-600 text-center min-h-[1.1rem] z-10';
+
+            mainActionBtn.className = 'action-btn w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-sky-400 hover:brightness-105 text-slate-950 font-black text-xl sm:text-2xl tracking-wider shadow-[0_8px_24px_rgba(16,185,129,0.45)] cursor-pointer flex flex-col items-center justify-center';
+            btnMainLabel.textContent = `次の進化へ進む (${nextSt.name})`;
+            btnSubLabel.textContent = 'TAP または SPACEキーで次へ';
+          }
+        } else {
+          // 【進化失敗：黒焦げアフロ】
+          playBurstExplosion();
+          triggerFlash('bg-rose-600');
+          spawnParticles('burst');
+
+          stageRecords.push({
+            stage: st.stage,
+            value: stoppedVal,
+            diff: absDiff,
+            signedDiff: diffSignStr,
+            status: 'FAIL'
+          });
+
+          renderCharacterForm(6); // 黒焦げアフロ
+          renderStepBar();
+
+          const failReason = isAutoOverheat
+            ? '120.00% 限界オーバーヒート！'
+            : stoppedVal < 100
+              ? `TOO EARLY!!（あと ${(100 - st.tolerance - stoppedVal).toFixed(2)}% 足りず）`
+              : `OVERHEAT!!（許容上限を ${(stoppedVal - (100 + st.tolerance)).toFixed(2)}% 超過）`;
+
+          cutinOverlay.classList.remove('hidden');
+          cutinBox.className = 'anim-cutin px-4 py-2 rounded-2xl border-2 border-rose-400 bg-rose-950/95 text-white shadow-2xl text-center';
+          cutinMainText.textContent = '💥 EVOLUTION FAILED...';
+          cutinSubText.textContent = `${stoppedVal.toFixed(2)}%（${failReason}）`;
+
+          subMessage.textContent = '進化エネルギーが暴走して真っ黒焦げアフロに…！';
+          subMessage.className = 'mt-2.5 text-xs font-black text-rose-400 text-center min-h-[1.1rem] z-10';
+
+          finishGame(false);
+        }
+      }
+
+      // --- ゲーム終了・リザルト＆Xシェア生成 ---
+      function finishGame(isAllClear) {
+        gameState = GAME_STATE.GAMEOVER;
+
+        // ハイスコア更新
+        if (totalScore > bestScore) {
+          bestScore = totalScore;
+          bestScoreEl.textContent = bestScore.toLocaleString();
+          try {
+            localStorage.setItem(BEST_KEY, String(bestScore));
+          } catch (e) {}
+        }
+
+        // 平均誤差計算
+        const sumErr = stageRecords.reduce((acc, r) => acc + r.diff, 0);
+        const avgErr = stageRecords.length > 0 ? (sumErr / stageRecords.length) : 0;
+        const perfectCount = stageRecords.filter(r => r.status === 'PERFECT').length;
+
+        // 総合ランク判定（S〜D）
+        let grade = 'D';
+        let rankTitle = '';
+        if (isAllClear) {
+          if (perfectCount >= 2 || avgErr <= 0.45) {
+            grade = 'SS';
+            rankTitle = '【RANK SS】神を超えし宇宙創造主';
+          } else {
+            grade = 'S';
+            rankTitle = '【RANK S】宇宙創造主アルティメット降臨！';
+          }
+        } else if (currentStageIdx >= 3) {
+          grade = 'A';
+          rankTitle = '【RANK A】神の領域に迫る目押し達人';
+        } else if (currentStageIdx === 2) {
+          grade = 'B';
+          rankTitle = '【RANK B】アイドル覚醒チャレンジャー';
+        } else if (currentStageIdx === 1) {
+          grade = 'C';
+          rankTitle = '【RANK C】ぷるぷるベビー育成家';
+        } else {
+          grade = 'D';
+          rankTitle = '【RANK D】タマゴ焦がし見習い';
+        }
+
+        const reachedFormName = isAllClear
+          ? `${FORMS[5].icon} ${FORMS[5].name}`
+          : `${FORMS[STAGES[currentStageIdx].fromFormIndex].icon} ${FORMS[STAGES[currentStageIdx].fromFormIndex].name}（ST${currentStageIdx + 1}で爆散💥）`;
+
+        resultFinalFormLabel.textContent = `最終到達：${reachedFormName}`;
+        resultRankTitle.textContent = rankTitle;
+        resultGradeBadge.textContent = grade;
+        avgErrorEl.textContent = `±${avgErr.toFixed(2)}%`;
+        finalScoreEl.textContent = totalScore.toLocaleString();
+
+        // 各ステージ停止記録バッジ描画
+        stageRecordsList.innerHTML = '';
+        STAGES.forEach((st, idx) => {
+          const rec = stageRecords[idx];
+          const box = document.createElement('div');
+          if (rec) {
+            const colorCls = rec.status === 'PERFECT'
+              ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+              : rec.status === 'JUST'
+                ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                : 'bg-rose-500/20 border-rose-500 text-rose-300';
+            box.className = `rounded-xl border p-1 ${colorCls}`;
+            box.innerHTML = `
+              <div class="text-[8px] font-black opacity-80">ST${st.stage}</div>
+              <div class="font-mono-num text-[10px] font-extrabold">${rec.value.toFixed(2)}%</div>
+              <div class="font-mono-num text-[8px]">(${rec.signedDiff})</div>
+            `;
+          } else {
+            box.className = 'rounded-xl border border-slate-700 bg-slate-800/50 p-1 text-slate-500';
+            box.innerHTML = `
+              <div class="text-[8px] font-black">ST${st.stage}</div>
+              <div class="font-mono-num text-[10px]">---</div>
+              <div class="text-[8px]">未到達</div>
+            `;
+          }
+          stageRecordsList.appendChild(box);
+        });
+
+        // X（旧Twitter）投稿用テキスト生成
+        const recordSummary = stageRecords
+          .map(r => `ST${r.stage}:${r.value.toFixed(2)}%${r.status === 'PERFECT' ? '★' : r.status === 'FAIL' ? '💥' : ''}`)
+          .join(' / ');
+
+        latestShareText = isAllClear
+          ? `【全5ステージ完全制覇👑】ジャスト100%進化チャレンジ\n到達：🌌宇宙創造主アルティメット\n総合ランク：【${grade}】（平均誤差 ±${avgErr.toFixed(2)}%）\n記録：${recordSummary}\n\nブラインド目押しで100.00%射抜けるか挑戦👇\n#ジャスト100進化チャレンジ #ミニゲーム`
+          : `ジャスト100%進化チャレンジに挑戦！\n結果：STAGE ${currentStageIdx + 1} で黒焦げアフロ爆散💥\n総合ランク：【${grade}】（SCORE: ${totalScore.toLocaleString()}）\n記録：${recordSummary}\n\n100.00%ジャスト目押し難しすぎる…👇\n#ジャスト100進化チャレンジ #ミニゲーム`;
+
+        xShareBtn.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(latestShareText)}`;
+        resultCard.classList.remove('hidden');
+
+        // ボタンをリスタートに変更
+        mainActionBtn.className = 'action-btn w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-sky-500 via-cyan-400 to-pink-400 hover:brightness-105 text-slate-950 font-black text-xl sm:text-2xl tracking-wider shadow-[0_8px_24px_rgba(14,165,233,0.4)] cursor-pointer flex flex-col items-center justify-center';
+        btnMainLabel.textContent = 'もう一度挑戦する！';
+        btnSubLabel.textContent = 'STAGE 1 から再スタート（TAP / SPACE）';
+      }
+
+      // --- 全リセット＆リスタート ---
+      function resetAndStartNewRun() {
+        totalScore = 0;
+        stageRecords = [];
+        resultCard.classList.add('hidden');
+        prepareStage(0);
+      }
+
+      // --- 入力ハンドラ（ワンタップ & SPACEキー） ---
+      function handlePrimaryAction() {
+        if (gameState === GAME_STATE.READY) {
+          startCharging();
+        } else if (gameState === GAME_STATE.CHARGING) {
+          stopCharging();
+        } else if (gameState === GAME_STATE.EVOLVING) {
+          prepareStage(currentStageIdx + 1);
+          startCharging();
+        } else if (gameState === GAME_STATE.GAMEOVER) {
+          resetAndStartNewRun();
+        }
+      }
+
+      mainActionBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handlePrimaryAction();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !e.repeat) {
+          if (document.activeElement === mainActionBtn) document.activeElement.blur();
+          e.preventDefault();
+          handlePrimaryAction();
+        }
+      });
+
+      // サウンドミュート切替
+      soundToggleBtn.addEventListener('click', () => {
+        isMuted = !isMuted;
+        soundOnIcon.classList.toggle('hidden', isMuted);
+        soundOffIcon.classList.toggle('hidden', !isMuted);
+        if (!isMuted) playTone(784, 'sine', 0.1, 0.12);
+      });
+
+      // 結果テキストクリップボードコピー
+      copyResultBtn.addEventListener('click', () => {
+        if (!latestShareText) return;
+        const ta = document.createElement('textarea');
+        ta.value = latestShareText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          copyBtnText.textContent = '✅ コピー完了';
+          setTimeout(() => { copyBtnText.textContent = '📋 結果をコピー'; }, 1800);
+        } catch (err) {}
+        document.body.removeChild(ta);
+      });
+
+      // 初期セットアップ実行
+      prepareStage(0);
+    })();
+  </script>
+</body>
+</html>
